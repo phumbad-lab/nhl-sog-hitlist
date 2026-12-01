@@ -349,8 +349,23 @@ date,section,player,player_id,team,opponent,leg,hit_pct,fair_odds,dk_odds,dk_see
 2026-11-28,lock,Alex DeBrincat,8479337,DET,NSH,2,84,-528,-650,07:05,,2,W,+0.15,H
 2026-11-29,anchor,Joel Eriksson Ek,8478493,MIN,CHI,2,90,-930,-475,07:05,,3,W,+0.21,R
 2026-11-29,lock,Matt Boldy,8481557,MIN,CHI,2,93,-1377,-900,07:05,,1,L,-1.00,R
-2026-11-30,anchor,Auston Matthews,8479318,TOR,PHI,2,82,-453,-600,07:05,,,,,H
-2026-11-30,fun2,Roman Josi,8474600,NSH,OTT,2,80,-401,-245,07:05,Y,,,,H
-2026-11-30,fun2,Filip Forsberg,8476887,NSH,OTT,2,78,-353,-390,07:05,Y,,,,H
-2026-11-30,fun2,Kirill Marchenko,8480893,TOR,PHI,2,77,-332,-220,07:05,Y,,,,H
-2026-11-30,lock,Kyle Connor,8478398,WPG,CHI,2,96,-2373,-1100,07:05,,,,,H
+2026-11-30,anchor,Auston Matthews,8479318,TOR,PHI,2,82,-453,-600,07:05,,3,W,+0.17,H
+2026-11-30,fun2,Roman Josi,8474600,NSH,OTT,2,80,-401,-245,07:05,Y,5,W,+0.41,H
+2026-11-30,fun2,Filip Forsberg,8476887,NSH,OTT,2,78,-353,-390,07:05,Y,1,L,-1.00,H
+2026-11-30,fun2,Kirill Marchenko,8480893,TOR,PHI,2,77,-332,-220,07:05,Y,4,W,+0.45,H
+2026-11-30,lock,Kyle Connor,8478398,WPG,CHI,2,96,-2373,-1100,07:05,,4,W,+0.09,H
+2026-12-01,anchor,Macklin Celebrini,8484801,SJS,NJD,2,87,-694,-550,07:05,,,,,R
+2026-12-01,anchor,Jason Robertson,8480027,DAL,SEA,2,85,-551,-525,07:05,,,,,R
+2026-12-01,anchor,Alex Laferriere,8482155,LAK,VGK,2,83,-477,-550,07:05,,,,,H
+2026-12-01,anchor,Brady Tkachuk,8480801,FLA,NYI,2,82,-463,-500,07:05,,,,,R
+2026-12-01,anchor,Connor McDavid,8478402,EDM,BUF,2,81,-418,-450,07:05,,,,,H
+2026-12-01,fun2,Joel Eriksson Ek,8478493,MIN,ANA,2,90,-857,-390,07:05,Y,,,,R
+2026-12-01,fun2,Bo Horvat,8477500,NYI,FLA,2,88,-730,-380,07:05,Y,,,,H
+2026-12-01,fun2,Cale Makar,8480069,COL,BOS,2,82,-466,-290,07:05,Y,,,,R
+2026-12-01,fun2,Jack Quinn,8482097,BUF,EDM,2,82,-455,-270,07:05,Y,,,,R
+2026-12-01,fun2,Dougie Hamilton,8476462,NJD,SJS,2,79,-378,-350,07:05,,,,,H
+2026-12-01,lock,Jack Hughes,8481559,NJD,SJS,2,90,-903,-1000,07:05,,,,,H
+2026-12-01,lock,Alex DeBrincat,8479337,DET,CGY,2,89,-832,-750,07:05,,,,,H
+2026-12-01,lock,Leon Draisaitl,8477934,EDM,BUF,2,89,-784,-650,07:05,,,,,H
+2026-12-01,lock,Cutter Gauthier,8483445,ANA,MIN,2,89,-780,-900,07:05,,,,,H
+2026-12-01,lock,Timo Meier,8478414,NJD,SJS,2,87,-685,-700,07:05,,,,,H
