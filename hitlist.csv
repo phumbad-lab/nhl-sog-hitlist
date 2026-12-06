@@ -394,15 +394,22 @@ date,section,player,player_id,team,opponent,leg,hit_pct,fair_odds,dk_odds,dk_see
 2026-12-04,anchor,Jack Quinn,8482097,BUF,VAN,2,80,-404,-450,07:05,,0,L,-1.00,R
 2026-12-04,lock,Cutter Gauthier,8483445,ANA,SEA,2,90,-946,-1000,07:05,,7,W,+0.10,H
 2026-12-04,lock,Macklin Celebrini,8484801,SJS,NYI,2,90,-915,-650,07:05,,3,W,+0.15,R
-2026-12-05,anchor,Auston Matthews,8479318,TOR,CAR,2,86,-613,-500,07:05,,,,,R
-2026-12-05,anchor,Zach Werenski,8478460,CBJ,NSH,2,83,-491,-600,07:05,,,,,R
-2026-12-05,fun2,Joel Eriksson Ek,8478493,MIN,PHI,2,85,-556,-400,07:05,Y,,,,H
-2026-12-05,fun2,Alex Laferriere,8482155,LAK,UTA,2,82,-458,-380,07:05,Y,,,,H
-2026-12-05,fun2,Roman Josi,8474600,NSH,CBJ,2,82,-451,-240,07:05,Y,,,,H
-2026-12-05,fun2,Artemi Panarin,8478550,LAK,UTA,2,82,-445,-330,07:05,Y,,,,H
-2026-12-05,fun2,Wyatt Johnston,8482740,DAL,VAN,2,77,-338,-330,07:05,,,,,R
-2026-12-05,fun2,Artturi Lehkonen,8477476,COL,NYR,2,75,-293,-225,07:05,,,,,R
-2026-12-05,lock,Jack Hughes,8481559,NJD,PIT,2,93,-1268,-700,07:05,,,,,R
-2026-12-05,lock,Alex DeBrincat,8479337,DET,BOS,2,92,-1223,-650,07:05,,,,,R
-2026-12-05,lock,Kyle Connor,8478398,WPG,VGK,2,92,-1132,-650,07:05,,,,,R
-2026-12-05,lock,Matt Boldy,8481557,MIN,PHI,2,87,-678,-650,07:05,,,,,H
+2026-12-05,anchor,Auston Matthews,8479318,TOR,CAR,2,86,-613,-500,07:05,,3,W,+0.20,R
+2026-12-05,anchor,Zach Werenski,8478460,CBJ,NSH,2,83,-491,-600,07:05,,1,L,-1.00,R
+2026-12-05,fun2,Joel Eriksson Ek,8478493,MIN,PHI,2,85,-556,-400,07:05,Y,2,W,+0.25,H
+2026-12-05,fun2,Alex Laferriere,8482155,LAK,UTA,2,82,-458,-380,07:05,Y,3,W,+0.26,H
+2026-12-05,fun2,Roman Josi,8474600,NSH,CBJ,2,82,-451,-240,07:05,Y,1,L,-1.00,H
+2026-12-05,fun2,Artemi Panarin,8478550,LAK,UTA,2,82,-445,-330,07:05,Y,1,L,-1.00,H
+2026-12-05,fun2,Wyatt Johnston,8482740,DAL,VAN,2,77,-338,-330,07:05,,5,W,+0.30,R
+2026-12-05,fun2,Artturi Lehkonen,8477476,COL,NYR,2,75,-293,-225,07:05,,2,W,+0.44,R
+2026-12-05,lock,Jack Hughes,8481559,NJD,PIT,2,93,-1268,-700,07:05,,5,W,+0.14,R
+2026-12-05,lock,Alex DeBrincat,8479337,DET,BOS,2,92,-1223,-650,07:05,,1,L,-1.00,R
+2026-12-05,lock,Kyle Connor,8478398,WPG,VGK,2,92,-1132,-650,07:05,,2,W,+0.15,R
+2026-12-05,lock,Matt Boldy,8481557,MIN,PHI,2,87,-678,-650,07:05,,1,L,-1.00,H
+2026-12-06,anchor,Connor McDavid,8478402,EDM,CHI,2,85,-561,-575,07:05,,,,,R
+2026-12-06,anchor,Filip Forsberg,8476887,NSH,STL,2,83,-495,-475,07:05,,,,,R
+2026-12-06,fun2,Dylan Larkin,8477946,MTL,OTT,2,82,-458,-285,07:05,Y,,,,H
+2026-12-06,fun2,Nick Suzuki,8480018,MTL,OTT,2,75,-293,-230,07:05,Y,,,,H
+2026-12-06,lock,Kyle Connor,8478398,WPG,ANA,2,93,-1391,-700,07:05,,,,,R
+2026-12-06,lock,Macklin Celebrini,8484801,SJS,PIT,2,90,-908,-750,07:05,,,,,R
+2026-12-06,lock,Cutter Gauthier,8483445,ANA,WPG,2,89,-812,-1200,07:05,,,,,H
