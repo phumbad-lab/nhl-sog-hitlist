@@ -80,6 +80,8 @@ For each of tonight's games, every skater on both rosters goes through these ste
 9. **Fun bet:** one plus-money (`FUN_MIN_PRICE` +100) 3+ leg (`FUN_K`) with 3+ in 60%+ of recent games (`FUN_RECENT_HIT`; 12/20 with the 20-game window) and 2+ in his last game (`FUN_STREAK` 1; was 3 until Oct 12. Backtest of the 15 shooters' 2025-26 logs, games where he was 12/20+ at 3+: next-game 3+ was 54% with no streak rule, 54% at 1, 55% at 2, 55% at 3, while the 3-game rule cut the pool from 153 to 97. Owner approved). The pick is the **highest chance of hitting**, not the best value against the price (the owner: "I care about the win"). Ties go to the better price. Only uses games already priced that day, so it costs no extra credits.
 10. **Ticket:** no longer shown (owner's call, Oct 12); the running record replaced it. It's still computed and logged (`in_ticket` column): the anchors most likely to hit, DK-priced first, stacked to about +200, max 4 legs, max 2 per game.
 
+**DK + FanDuel (Dec 8, owner's request):** each game is priced at `draftkings,fanduel` in one request with `includeLinks=true` (up to 10 books count as 1 credit, so no extra cost). Stored per game under `books` (`book_index()` / `book_quote(c, k, have, book)`); the old top-level `by_key`/`by_last` stay DK-only so `dk_price()` keeps working. **Sorting uses both books:** anchor if EITHER book is -401 to -600; else fun bet if either is -400 or longer; else lock. `price` stays the DK price (log, grading, units); `fd_odds` is a new log column. **Links:** every price in the owner's list, the player check and the `anchor 3`/team replies is a tap-to-bet link (outcome betslip link, else market, else event). Builders mark links as `\x01url\x02label\x03` (`linked()`); `send_push` sends marked messages as Telegram HTML (`to_html()`, escaped), or plain text if the visible text is over 4,096 characters. The channel list has no prices or links. First live run: Dec 9; check that FD lines and both books' betslip links came back (FD's example format: `sportsbook.fanduel.com/addToBetslip?marketId=…&selectionId=…`).
+
 **DK pricing:** market `player_shots_on_goal_alternate` (milestones; "Over 1.5" = 2+), bookmaker `draftkings` only. Games are priced one at a time in rank order until the list is full, so an overpriced star doesn't use up the slots. 1 credit per game with lines; unposted games are free. "DK not up" means the game isn't posted yet; "no DK line" means the game is posted but DK has no line for him.
 
 **Grading:** next morning, from player game logs: W/L, VOID if he didn't play (units at the DK price are still logged). The morning message shows yesterday's legs, then a **RECORD** block every day: `Anchors: 14/20, 70%`, `Fun bets: 2/2, 100%`. (A `3+ shooters` line appears only if `PLUS_LEGS` is turned back on.) Voids are excluded. It counts every graded leg; the Variable `RECORD_SINCE` (e.g. `2026-10-10`) starts it from a date instead. Note that Oct 8–9 legs were picked under early, very different rules (anchors since Oct 10: 7/9).
@@ -102,11 +104,12 @@ The owner trimmed it on Oct 8: no TOI or line info in the list, no "est %", fair
 ```
 SOG +2 Hit List · Sat Oct 10
 ANCHORS
-1. Jack Eichel (VGK) 🏠 vs MIN · (f -970) · DK -550 ✓ · L20 20/20 (20+ straight) · vs MIN 5/6
+1. Jack Eichel (VGK) 🏠 vs MIN · (f -970) · DK -550 ✓ · FD -520 ✓ · L20 20/20 (20+ straight) · vs MIN 5/6
 2. Bo Horvat (NYI) vs TBL · (f -476) · no DK line · L20 18/20 (8 straight) · vs TBL 6/8
 
 FUN BETS (-400 or longer)
-Nick Schmaltz (UTA) -275 · Sam Reinhart (FLA) -320
+Nick Schmaltz (UTA) · DK -275 · FD -260
+Sam Reinhart (FLA) · DK -320 · FD -330
 
 Yesterday:
 ✅ Nick Schmaltz: 4

@@ -69,6 +69,7 @@ Environment variables:
 """
 
 import csv
+import html
 import json
 import math
 import os
@@ -92,7 +93,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_FILE = os.path.join(HERE, "state.json")
 LOG_FILE = os.path.join(HERE, "hitlist.csv")
 LOG_FIELDS = ["date", "section", "player", "player_id", "team", "opponent", "leg", "hit_pct",
-              "fair_odds", "dk_odds", "dk_seen_at", "in_ticket", "actual_sog", "result", "units", "home"]
+              "fair_odds", "dk_odds", "dk_seen_at", "in_ticket", "actual_sog", "result", "units", "home", "fd_odds"]
 TAIL_KEEP = 20          # recent games kept per player (enough to measure streaks)
 SEASONS_BACK = 3
 THRESHOLDS = (2, 3, 4, 5)
@@ -264,18 +265,40 @@ def channel_post(title, message):
         return False
 
 
+# Dec 8: prices in the owner's list are tap-to-bet links. Message builders mark a link as
+# \x01url\x02label\x03; send_push turns marked text into Telegram HTML (or plain text if too long).
+LINK_RE = re.compile("\x01(.*?)\x02(.*?)\x03", re.S)
+
+
+def linked(url, label):
+    return f"\x01{url}\x02{label}\x03" if url else label
+
+
+def strip_links(text):
+    return LINK_RE.sub(lambda m: m.group(2), text)
+
+
+def to_html(text):
+    return LINK_RE.sub(lambda m: f'<a href="{m.group(1)}">{m.group(2)}</a>', html.escape(text))
+
+
 def send_push(title, message, silent=None, chat_id=None, token=None):
     text = f"{title}\n{message}"
     if not (TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID):
-        print(f"[dry run, no Telegram keys]\n{text}\n")
+        print(f"[dry run, no Telegram keys]\n{strip_links(text)}\n")
         return
-    if len(text) > 4096:
-        text = text[:4080] + "\n…(cut off)"
-    payload = urllib.parse.urlencode({
+    params = {}
+    if "\x01" in text and len(strip_links(text)) <= 4096:
+        text, params["parse_mode"] = to_html(text), "HTML"    # Telegram counts only the visible text
+    else:
+        text = strip_links(text)
+        if len(text) > 4096:
+            text = text[:4080] + "\n…(cut off)"
+    payload = urllib.parse.urlencode(dict(params, **{
         "chat_id": chat_id or TELEGRAM_CHAT_ID, "text": text,
         "disable_notification": "true" if (SILENT if silent is None else silent) else "false",
         "disable_web_page_preview": "true",
-    }).encode("utf-8")
+    })).encode("utf-8")
     req = urllib.request.Request(f"https://api.telegram.org/bot{token or TELEGRAM_BOT_TOKEN}/sendMessage", data=payload)
     # Nov 4: a one-off "connection reset" on the send killed the morning list. Retry network
     # hiccups (about a minute in all); a real rejection (bad token or chat) still stops at once.
@@ -580,21 +603,32 @@ def dk_prices(games_wanted, day, now, state, abbrevs, spend=True, refresh=()):
         eid = ids.get(frozenset(g))
         if not eid:
             continue
+        # Dec 8: FanDuel too, in the same request (up to 10 books cost 1 credit), with links that
+        # open the bet: outcome (betslip) link, else the market's, else the game's.
         data, rem = odds_get(f"/sports/{SPORT}/events/{eid}/odds", {
-            "bookmakers": "draftkings", "markets": DK_MARKET, "oddsFormat": "american"})
+            "bookmakers": ",".join(BOOKS), "markets": DK_MARKET, "oddsFormat": "american",
+            "includeLinks": "true"})
         if rem is not None:
             credits = rem
-        lines = {}
+        books = {}
         for bm in (data or {}).get("bookmakers", []):
+            if bm.get("key") not in BOOKS:
+                continue
+            b = books.setdefault(bm["key"], {"lines": {}, "links": {}})
             for m in bm.get("markets", []):
                 if m.get("key") != DK_MARKET:
                     continue
                 for o in m.get("outcomes", []):
                     if (o.get("name") or "").lower() != "over" or o.get("point") is None:
                         continue
-                    k = int(o["point"] + 0.5)          # Over 1.5 = 2+
-                    lines.setdefault(o.get("description") or "", {})[str(k)] = int(round(o["price"]))
-        if lines:
+                    k = str(int(o["point"] + 0.5))          # Over 1.5 = 2+
+                    who = o.get("description") or ""
+                    b["lines"].setdefault(who, {})[k] = int(round(o["price"]))
+                    url = o.get("link") or m.get("link") or bm.get("link")
+                    if url:
+                        b["links"].setdefault(who, {})[k] = url
+        lines = books.get("draftkings", {}).get("lines", {})
+        if books:
             state["odds_used"][month_key(now)] = used + 1
             old = have.get("|".join(g)) or have.get("|".join(g[::-1])) or {}
             have.pop("|".join(g[::-1]), None)
@@ -605,7 +639,40 @@ def dk_prices(games_wanted, day, now, state, abbrevs, spend=True, refresh=()):
             for n, v in lines.items():
                 by_last.setdefault(last_key(n), []).append(v)
             have["|".join(g)]["by_last"] = {k: v[0] for k, v in by_last.items() if len(v) == 1}
+            have["|".join(g)]["books"] = {bk: book_index(b) for bk, b in books.items()}
     return have, note
+
+
+BOOKS = ("draftkings", "fanduel")
+BOOK_SHORT = {"draftkings": "DK", "fanduel": "FD"}
+
+
+def book_index(b):
+    """{"by_key", "by_last", "links_key", "links_last"} for one book's lines in one game."""
+    out = {"by_key": {name_key(n): v for n, v in b["lines"].items()},
+           "links_key": {name_key(n): v for n, v in b["links"].items()}}
+    by_last, link_last = {}, {}
+    for n, v in b["lines"].items():
+        by_last.setdefault(last_key(n), []).append(v)
+    for n, v in b["links"].items():
+        link_last.setdefault(last_key(n), []).append(v)
+    out["by_last"] = {k: v[0] for k, v in by_last.items() if len(v) == 1}
+    out["links_last"] = {k: v[0] for k, v in link_last.items() if len(v) == 1}
+    return out
+
+
+def book_quote(c, k, have, book):
+    """(price, link) for one book, or (None, None)."""
+    game = have.get(f"{c['team']}|{c['opp']}") or have.get(f"{c['opp']}|{c['team']}")
+    b = ((game or {}).get("books") or {}).get(book)
+    if not b:
+        if book == "draftkings" and game:      # games saved before Dec 8 only have DK, no links
+            return dk_price(c, k, have)[0], None
+        return None, None
+    nk, lk = name_key(c["name"]), last_key(c["name"])
+    prices = b["by_key"].get(nk) or b["by_last"].get(lk) or {}
+    links = b["links_key"].get(nk) or b["links_last"].get(lk) or {}
+    return prices.get(str(k)), links.get(str(k))
 
 
 def iso_utc(dt):
@@ -716,9 +783,9 @@ def select(rs, day, now, state, spend=True):
             tried.add(key)
             have, note = dk_prices([g], day, now, state, abbrevs, spend)
         price, seen = dk_price(c, c["k"], have)
-        # Game posted but no line for him yet: re-check that game, at most once an hour.
+        # Game posted but no line for him yet (at either book): re-check it, at most once an hour.
         entry = game_entry(have, g)
-        if price is None and entry and spend and note is None and key not in refreshed:
+        if price is None and book_quote(c, c["k"], have, "fanduel")[0] is None and entry and spend and note is None and key not in refreshed:
             fetched = entry.get("fetched")
             age = (now - datetime.strptime(fetched, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
                    ) if fetched else timedelta(hours=24)
@@ -733,17 +800,24 @@ def select(rs, day, now, state, spend=True):
 
     # Anchors: DK -400 or longer. Additional targets: -401 to -600, or no DK line yet.
     # Shorter than -600 isn't shown. Every qualifier's game is priced (1 credit a game).
+    # Dec 8 (owner): priced at DK and FD; he's an anchor if EITHER book has him at -401 to -600.
+    # Otherwise a fun bet if either book is -400 or longer, otherwise a lock. No price at either
+    # book yet: stays with the anchors as before. "price" stays the DK price (log, grading, units).
     final_anchors, targets, locks = [], [], []
     for c in anchors:
         price, seen = price_for(c)
+        fd_price, _ = book_quote(c, c["k"], have, "fanduel")
         g = (c["team"], c["opp"])
         posted = "|".join(g) in have or "|".join(g[::-1]) in have
-        leg = dict(c, price=price, seen=seen, p=c["probs"][str(c["k"])], game_posted=posted)
-        if price is not None and price >= MAX_JUICE:
+        leg = dict(c, price=price, fd_price=fd_price, seen=seen, p=c["probs"][str(c["k"])], game_posted=posted,
+                   dk_link=book_quote(c, c["k"], have, "draftkings")[1],
+                   fd_link=book_quote(c, c["k"], have, "fanduel")[1])
+        quotes = [q for q in (price, fd_price) if q is not None]
+        if not quotes or any(TARGET_MAX_JUICE <= q < MAX_JUICE for q in quotes):
+            targets.append(leg)
+        elif any(q >= MAX_JUICE for q in quotes):
             if not ANCHORS or len(final_anchors) < ANCHORS:
                 final_anchors.append(leg)
-        elif price is None or price >= TARGET_MAX_JUICE:
-            targets.append(leg)
         else:
             locks.append(leg)   # Nov 26: shorter than -600, shown to the owner only as "LOCKS"
     final_plus = []
@@ -773,7 +847,7 @@ def select(rs, day, now, state, spend=True):
         p = c["probs"][str(FUN_K)]
         if fun is None or (p, price) > (fun["p"], fun["price"]):
             fun = dict(leg, price=price, seen=seen, p=p)
-    missing = [a["name"] for a in targets if a["price"] is None and a.get("game_posted")]
+    missing = [a["name"] for a in targets if a["price"] is None and a.get("fd_price") is None and a.get("game_posted")]
     return {"ranking": rs["ranking"], "matchups": matchups, "fun": fun, "missing": missing,
             "lined": sum(a["price"] is not None for a in final_anchors + targets),
             "anchors": final_anchors, "targets": targets, "locks": locks, "plus": final_plus, "unpriced": unpriced,
@@ -814,12 +888,24 @@ def format_list(day, res, followup=False):
     targets = res.get("targets") or []
     if not res["anchors"] and not res["plus"] and not res.get("fun") and not targets:
         out.append("No consistent mid-tier shooters clear the bar tonight.")
+    def book_bits(a, marks=True):
+        """'DK -500 ✓ · FD -480', each price a link to that bet."""
+        bits = []
+        for short, price, url in (("DK", a.get("price"), a.get("dk_link")), ("FD", a.get("fd_price"), a.get("fd_link"))):
+            if price is None:
+                continue
+            tick = " ✓" if marks and a["p"] > implied(price) + 0.03 else ""
+            bits.append(linked(url, f"{short} {fmt_price(price)}") + tick)
+        if not bits:
+            return "no DK/FD line" if a.get("game_posted") else "DK not up"
+        return " · ".join(bits)
+
     def leg_line(a, prefix):
         r_hits, v_hits = a["detail"][str(a["k"])]
-        if a["price"] is None:
-            price = "no DK line" if a.get("game_posted") else "DK not up"
+        if a["price"] is None and a.get("fd_price") is None:
+            price = "no DK/FD line" if a.get("game_posted") else "DK not up"
         else:
-            price = f"DK {fmt_price(a['price'])}" + (" ✓" if a["p"] > implied(a["price"]) + 0.03 else "")
+            price = book_bits(a)
         # The list is all 2+ legs (title says so), so the milestone isn't repeated per player.
         leg = "" if a["k"] == 2 else f" {a['k']}+"
         return (f"{prefix}{a['name']} ({a['team']}){home_tag(a)}{leg} vs {a['opp']} · (f {to_american(a['p'])}) · "
@@ -839,13 +925,13 @@ def format_list(day, res, followup=False):
         out.append(f"ANCHORS: none tonight ({MAX_JUICE - 1} to {TARGET_MAX_JUICE})")
     if fun2:
         out.append(f"\nFUN BETS ({MAX_JUICE} or longer)")
-        out.append(" · ".join(f"{a['name']} ({a['team']}) {fmt_price(a['price'])}" for a in fun2))
+        out += [f"{a['name']} ({a['team']}) · {book_bits(a, marks=False)}" for a in fun2]
     # Nov 26, owner only (not the channel): legs shorter than -600, names and prices. Graded quietly
     # as "lock", not in Yesterday or the RECORD. They add little payout; the backtest shows no edge.
     locks = res.get("locks") or []
     if locks:
         out.append(f"\nLOCKS ({TARGET_MAX_JUICE - 1} or shorter)")
-        out.append(" · ".join(f"{a['name']} ({a['team']}) {fmt_price(a['price'])}" for a in locks))
+        out += [f"{a['name']} ({a['team']}) · {book_bits(a, marks=False)}" for a in locks]
     has_any = fun2 or targets
     if res["plus"]:
         out.append(f"\n{PLUS_K}+ SHOOTERS ({fmt_price(PLUS_MIN_PRICE)} or better)")
@@ -905,6 +991,7 @@ def log_today(day, res):
                          "player_id": a["pid"], "team": a["team"], "opponent": a["opp"], "leg": a["k"],
                          "hit_pct": f"{a['p'] * 100:.0f}", "fair_odds": to_american(a["p"]),
                          "dk_odds": fmt_price(a["price"]) if a["price"] is not None else "",
+                         "fd_odds": fmt_price(a["fd_price"]) if a.get("fd_price") is not None else "",
                          "dk_seen_at": a.get("seen") or "",
                          "in_ticket": "Y" if section == "fun2" and a["pid"] in ticket else "",
                          "home": "" if a.get("home") is None else ("H" if a["home"] else "R")})
@@ -1058,16 +1145,20 @@ def checklist(c, role, pos, team, opp, rate, have, sa_rank, n_teams):
     out.append(f"{mark(vs_ok)} Vs {opp}: 2+ in {v2}/{v_n} · needs {vs_bar:.0%} of {VS_MIN_GAMES}+ games"
                + (f" (hot-hand bar; {HOT_RECENT:.0%}+ recently)" if hot else ""))
     p2, p3 = c["probs"]["2"], c["probs"].get("3")
-    price, _ = dk_price(c, 2, have)
-    if price is None:
+    dk2, dk_url = book_quote(c, 2, have, "draftkings")
+    fd2, fd_url = book_quote(c, 2, have, "fanduel")
+    quotes = [q for q in (dk2, fd2) if q is not None]
+    shown = " · ".join(linked(u, f"{b} {fmt_price(q)}") for b, q, u in (("DK", dk2, dk_url), ("FD", fd2, fd_url))
+                       if q is not None)
+    if not quotes:
         posted = f"{team}|{opp}" in have or f"{opp}|{team}" in have
-        out.append(f"➖ DK 2+: {'no line yet' if posted else 'game not posted yet'}")
-    elif price >= MAX_JUICE:
-        out.append(f"🎲 DK 2+: {fmt_price(price)} · fun-bet range ({MAX_JUICE} or longer)")
-    elif price >= TARGET_MAX_JUICE:
-        out.append(f"✅ DK 2+: {fmt_price(price)} · anchor range ({MAX_JUICE - 1} to {TARGET_MAX_JUICE})")
+        out.append(f"➖ 2+ price: {'no DK/FD line yet' if posted else 'game not posted yet'}")
+    elif any(TARGET_MAX_JUICE <= q < MAX_JUICE for q in quotes):
+        out.append(f"✅ 2+: {shown} · anchor range ({MAX_JUICE - 1} to {TARGET_MAX_JUICE}) at either book")
+    elif any(q >= MAX_JUICE for q in quotes):
+        out.append(f"🎲 2+: {shown} · fun-bet range ({MAX_JUICE} or longer)")
     else:
-        out.append(f"🔒 DK 2+: {fmt_price(price)} · lock (shorter than {TARGET_MAX_JUICE}; your list only)")
+        out.append(f"🔒 2+: {shown} · lock (shorter than {TARGET_MAX_JUICE}; your list only)")
     out.append(f"📊 Chance: 2+ {p2:.0%} (fair {to_american(p2)})" + (f" · 3+ {shown_chance(p3, 3):.0%}" if p3 is not None else ""))
     if FUN_BET and str(FUN_K) in c["detail"]:
         r3 = c["detail"][str(FUN_K)][0]
@@ -1229,10 +1320,12 @@ def slate_board(k, day, state):
     cands.sort(key=lambda c: c["probs"][str(k)], reverse=True)
     lines = []
     for i, c in enumerate(cands[:SLATE_SIZE], 1):
-        price, _ = dk_price(c, k, have)
+        price, dk_url = book_quote(c, k, have, "draftkings")
+        fd, fd_url = book_quote(c, k, have, "fanduel")
         r_hits, v_hits = c["detail"][str(k)]
         lines.append(f"{i}. {c['name']} ({c['team']}){home_tag(c)} vs {c['opp']} · {shown_chance(c['probs'][str(k)], k):.0%} · "
-                     f"DK {fmt_price(price) if price is not None else 'no line'}\n"
+                     f"{linked(dk_url, 'DK ' + fmt_price(price)) if price is not None else 'DK no line'} · "
+                     f"{linked(fd_url, 'FD ' + fmt_price(fd)) if fd is not None else 'FD no line'}\n"
                      f"   L{c['r_n']} {k}+ in {r_hits}/{c['r_n']} · vs {c['opp']} {k}+ in {v_hits}/{c['v_n']} · "
                      f"{c['rate']:.1f} shots/gm · last game {c.get('last_shots')}")
     if k == 3:
@@ -1262,10 +1355,12 @@ def game_board(team, k, day, state):
     cands.sort(key=lambda c: c["probs"][str(k)], reverse=True)
     lines = [f"{team} vs {opp}: most likely to get {k}+ shots"]
     for i, c in enumerate(cands[:GAME_BOARD_SIZE], 1):
-        price, _ = dk_price(c, k, have)
+        price, dk_url = book_quote(c, k, have, "draftkings")
+        fd, fd_url = book_quote(c, k, have, "fanduel")
         r_hits, v_hits = c["detail"][str(k)]
         lines.append(f"{i}. {c['name']} ({c['team']}) {shown_chance(c['probs'][str(k)], k):.0%} · "
-                     f"DK {fmt_price(price) if price is not None else 'no line'} · "
+                     f"{linked(dk_url, 'DK ' + fmt_price(price)) if price is not None else 'DK no line'} · "
+                     f"{linked(fd_url, 'FD ' + fmt_price(fd)) if fd is not None else 'FD no line'} · "
                      f"L{c['r_n']} {r_hits}/{c['r_n']} · vs {c['opp']} {v_hits}/{c['v_n']}")
     lines.append("\nTop-line players only (top 6 F, top 4 D, PP forwards; 1.5–5 shots a game).")
     return title, "\n".join(lines)
