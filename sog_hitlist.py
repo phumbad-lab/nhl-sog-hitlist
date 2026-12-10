@@ -749,8 +749,8 @@ HOME_TAG = " 🏠"   # Oct 28: high-volume shooters hit 2+ 89% at home vs 81% on
 
 
 def matchup(c):
-    """Dec 10 (owner): compact matchup, 'EDMvsBUF' at home, 'EDM@BUF' away (replaces the 🏠 tag)."""
-    return f"{c['team']}{'@' if c.get('home') is False else 'vs'}{c['opp']}"
+    """Dec 10 (owner): 'CBJ 🏠 vs MIN' at home, 'CBJ @ MIN' away."""
+    return f"{c['team']} @ {c['opp']}" if c.get("home") is False else f"{c['team']} 🏠 vs {c['opp']}"
 
 
 def home_tag(c):
@@ -1336,7 +1336,7 @@ def slate_board(k, day, state):
     if k == 3:
         lines.append("\nChances are matched to how 3+ picks actually did over the last season and a half: "
                      "the likeliest each night hit 67%, the top 5 61%.")
-    lines.append("vs = at home, @ = away (high-volume shooters have hit more often at home).")
+    lines.append("🏠 = at home, @ = away (high-volume shooters have hit more often at home).")
     return title, "\n".join(lines)
 
 

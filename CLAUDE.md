@@ -99,17 +99,17 @@ Owner's call after the Oct 23 review ("I want winning tickets"). Through Oct 23:
 
 ## Message format (owner-approved; keep it short)
 
-The owner trimmed it on Oct 8: no TOI or line info in the list, no "est %", fair price shown as `(f -xxx)`. Keep yesterday's results. Show an empty fun bet as "FUN BET: none tonight". No 3+ section (removed Oct 12). No ticket line (removed Oct 12); a running RECORD block instead. Credits line is just "Credits: N left". **Matchups (Dec 10, owner):** every player in his list (anchors, fun bets, locks) and the `anchor 3` reply reads `Leon Draisaitl EDM@BUF` (away) or `EDMvsBUF` (home), via `matchup()`; this replaced the `(EDM) 🏠 vs BUF` style and the 🏠 tag. The channel's names-only list keeps `Name (TEAM) vs OPP`. Anchor lines are tighter since Dec 10: `1. Leon Draisaitl EDM@BUF (f -808) DK -600 FD -660 · L20 19/20 (6 straight) · vs BUF 6/7`, with no dots between matchup, fair price and books, and **no ✓** (it never predicted hits: 79% vs 78%). Title "SOG +2 Hit List" (Oct 12); anchor lines and Yesterday don't repeat "2+" per player, and head-to-head reads `vs BUF 5/6` (fun bet keeps "3+").
+The owner trimmed it on Oct 8: no TOI or line info in the list, no "est %", fair price shown as `(f -xxx)`. Keep yesterday's results. Show an empty fun bet as "FUN BET: none tonight". No 3+ section (removed Oct 12). No ticket line (removed Oct 12); a running RECORD block instead. Credits line is just "Credits: N left". **Matchups (Dec 10, owner):** every player in his list (anchors, fun bets, locks) and the `anchor 3` reply reads `Zach Werenski CBJ 🏠 vs MIN` (home) or `Leon Draisaitl EDM @ BUF` (away), via `matchup()` (the owner briefly tried `EDMvsBUF`/`EDM@BUF` the same day, then asked for the house back). The channel's names-only list keeps `Name (TEAM) vs OPP`. Anchor lines are tighter since Dec 10: `1. Leon Draisaitl EDM @ BUF (f -808) DK -600 FD -660 · L20 19/20 (6 straight) · vs BUF 6/7`, with no dots between matchup, fair price and books, and **no ✓** (it never predicted hits: 79% vs 78%). Title "SOG +2 Hit List" (Oct 12); anchor lines and Yesterday don't repeat "2+" per player, and head-to-head reads `vs BUF 5/6` (fun bet keeps "3+").
 
 ```
 SOG +2 Hit List · Sat Oct 10
 ANCHORS
-1. Jack Eichel VGKvsMIN (f -970) DK -550 FD -520 · L20 20/20 (20+ straight) · vs MIN 5/6
-2. Bo Horvat NYI@TBL (f -476) no DK/FD line · L20 18/20 (8 straight) · vs TBL 6/8
+1. Jack Eichel VGK 🏠 vs MIN (f -970) DK -550 FD -520 · L20 20/20 (20+ straight) · vs MIN 5/6
+2. Bo Horvat NYI @ TBL (f -476) no DK/FD line · L20 18/20 (8 straight) · vs TBL 6/8
 
 FUN BETS (-400 or longer)
-Nick Schmaltz UTA@BUF · DK -275 · FD -260
-Sam Reinhart FLAvsDAL · DK -320 · FD -330
+Nick Schmaltz UTA @ BUF · DK -275 · FD -260
+Sam Reinhart FLA 🏠 vs DAL · DK -320 · FD -330
 
 Yesterday:
 ✅ Nick Schmaltz: 4
