@@ -893,7 +893,7 @@ def format_list(day, res, followup=False):
     targets = res.get("targets") or []
     if not res["anchors"] and not res["plus"] and not res.get("fun") and not targets:
         out.append("No consistent mid-tier shooters clear the bar tonight.")
-    def book_bits(a, marks=True):
+    def book_bits(a, marks=True, sep=" · "):
         """'DK -500 ✓ · FD -480', each price a link to that bet."""
         bits = []
         for short, price, url in (("DK", a.get("price"), a.get("dk_link")), ("FD", a.get("fd_price"), a.get("fd_link"))):
@@ -903,17 +903,17 @@ def format_list(day, res, followup=False):
             bits.append(linked(url, f"{short} {fmt_price(price)}") + tick)
         if not bits:
             return "no DK/FD line" if a.get("game_posted") else "DK not up"
-        return " · ".join(bits)
+        return sep.join(bits)
 
     def leg_line(a, prefix):
         r_hits, v_hits = a["detail"][str(a["k"])]
         if a["price"] is None and a.get("fd_price") is None:
             price = "no DK/FD line" if a.get("game_posted") else "DK not up"
         else:
-            price = book_bits(a)
+            price = book_bits(a, marks=False, sep=" ")   # Dec 10: tighter, no ✓
         # The list is all 2+ legs (title says so), so the milestone isn't repeated per player.
         leg = "" if a["k"] == 2 else f" {a['k']}+"
-        return (f"{prefix}{a['name']} {matchup(a)}{leg} · (f {to_american(a['p'])}) · "
+        return (f"{prefix}{a['name']} {matchup(a)}{leg} (f {to_american(a['p'])}) "
                 f"{price} · L{a['r_n']} {r_hits}/{a['r_n']} "
                 f"({a.get('streak_txts', {}).get(str(a['k']), a.get('streak_txt', 0))} straight) · "
                 f"vs {a['opp']} {v_hits}/{a['v_n']}")
