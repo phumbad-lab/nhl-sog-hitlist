@@ -748,6 +748,11 @@ def research(day, state):
 HOME_TAG = " 🏠"   # Oct 28: high-volume shooters hit 2+ 89% at home vs 81% on the road (backtest)
 
 
+def matchup(c):
+    """Dec 10 (owner): compact matchup, 'EDMvsBUF' at home, 'EDM@BUF' away (replaces the 🏠 tag)."""
+    return f"{c['team']}{'@' if c.get('home') is False else 'vs'}{c['opp']}"
+
+
 def home_tag(c):
     return HOME_TAG if c.get("home") else ""
 
@@ -908,7 +913,7 @@ def format_list(day, res, followup=False):
             price = book_bits(a)
         # The list is all 2+ legs (title says so), so the milestone isn't repeated per player.
         leg = "" if a["k"] == 2 else f" {a['k']}+"
-        return (f"{prefix}{a['name']} ({a['team']}){home_tag(a)}{leg} vs {a['opp']} · (f {to_american(a['p'])}) · "
+        return (f"{prefix}{a['name']} {matchup(a)}{leg} · (f {to_american(a['p'])}) · "
                 f"{price} · L{a['r_n']} {r_hits}/{a['r_n']} "
                 f"({a.get('streak_txts', {}).get(str(a['k']), a.get('streak_txt', 0))} straight) · "
                 f"vs {a['opp']} {v_hits}/{a['v_n']}")
@@ -925,13 +930,13 @@ def format_list(day, res, followup=False):
         out.append(f"ANCHORS: none tonight ({MAX_JUICE - 1} to {TARGET_MAX_JUICE})")
     if fun2:
         out.append(f"\nFUN BETS ({MAX_JUICE} or longer)")
-        out += [f"{a['name']} ({a['team']}) · {book_bits(a, marks=False)}" for a in fun2]
+        out += [f"{a['name']} {matchup(a)} · {book_bits(a, marks=False)}" for a in fun2]
     # Nov 26, owner only (not the channel): legs shorter than -600, names and prices. Graded quietly
     # as "lock", not in Yesterday or the RECORD. They add little payout; the backtest shows no edge.
     locks = res.get("locks") or []
     if locks:
         out.append(f"\nLOCKS ({TARGET_MAX_JUICE - 1} or shorter)")
-        out += [f"{a['name']} ({a['team']}) · {book_bits(a, marks=False)}" for a in locks]
+        out += [f"{a['name']} {matchup(a)} · {book_bits(a, marks=False)}" for a in locks]
     has_any = fun2 or targets
     if res["plus"]:
         out.append(f"\n{PLUS_K}+ SHOOTERS ({fmt_price(PLUS_MIN_PRICE)} or better)")
@@ -1323,7 +1328,7 @@ def slate_board(k, day, state):
         price, dk_url = book_quote(c, k, have, "draftkings")
         fd, fd_url = book_quote(c, k, have, "fanduel")
         r_hits, v_hits = c["detail"][str(k)]
-        lines.append(f"{i}. {c['name']} ({c['team']}){home_tag(c)} vs {c['opp']} · {shown_chance(c['probs'][str(k)], k):.0%} · "
+        lines.append(f"{i}. {c['name']} {matchup(c)} · {shown_chance(c['probs'][str(k)], k):.0%} · "
                      f"{linked(dk_url, 'DK ' + fmt_price(price)) if price is not None else 'DK no line'} · "
                      f"{linked(fd_url, 'FD ' + fmt_price(fd)) if fd is not None else 'FD no line'}\n"
                      f"   L{c['r_n']} {k}+ in {r_hits}/{c['r_n']} · vs {c['opp']} {k}+ in {v_hits}/{c['v_n']} · "
@@ -1331,8 +1336,7 @@ def slate_board(k, day, state):
     if k == 3:
         lines.append("\nChances are matched to how 3+ picks actually did over the last season and a half: "
                      "the likeliest each night hit 67%, the top 5 61%.")
-    if any(c.get("home") for c in cands[:SLATE_SIZE]):
-        lines.append("🏠 = at home (high-volume shooters have hit more often at home).")
+    lines.append("vs = at home, @ = away (high-volume shooters have hit more often at home).")
     return title, "\n".join(lines)
 
 
