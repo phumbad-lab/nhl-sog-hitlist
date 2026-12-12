@@ -1460,6 +1460,32 @@ def settings_report():
     return "\n".join(lines)
 
 
+def ticket_links(res):
+    """Dec 12 (owner): one link per book that loads every anchor into the betslip as a parlay.
+    Built from each anchor's single-bet link: DraftKings joins outcome ids with '+'
+    (?outcomes=id1+id2), FanDuel numbers the pairs (marketId[0]=…&selectionId[0]=…).
+    A leg that book has no betslip link for is left out, and the count says so."""
+    legs = res.get("targets") or []
+    dk, fd = [], []
+    for a in legs:
+        q = urllib.parse.urlparse(a.get("dk_link") or "").query
+        out = urllib.parse.parse_qs(q).get("outcomes")
+        if out:
+            dk.append(urllib.parse.quote(out[0], safe=""))
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(a.get("fd_link") or "").query)
+        if q.get("marketId") and q.get("selectionId"):
+            fd.append((q["marketId"][0], q["selectionId"][0]))
+    bits = []
+    if len(dk) >= 2:
+        bits.append(linked("https://sportsbook.draftkings.com/?outcomes=" + "+".join(dk),
+                           f"DK: all {len(dk)}" + (f" of {len(legs)}" if len(dk) < len(legs) else "")))
+    if len(fd) >= 2:
+        pairs = "&".join(f"marketId[{i}]={m}&selectionId[{i}]={sel}" for i, (m, sel) in enumerate(fd))
+        bits.append(linked("https://sportsbook.fanduel.com/addToBetslip?" + pairs,
+                           f"FD: all {len(fd)}" + (f" of {len(legs)}" if len(fd) < len(legs) else "")))
+    return ("🎟 ANCHOR TICKET (tap to load)\n" + " · ".join(bits)) if bits else ""
+
+
 def credits_line(state, now):
     """'Credits: 452 left' (shared with the saves bot). Listing events is free and reports the balance.
     Also carries any unreadable-setting warnings."""
@@ -1506,7 +1532,8 @@ def main():
             body += "\n\n" + results
         body += "\n\n" + record_block(load_log())
         line = credits_line(state, now)
-        send_push(title, body + (f"\n\n{line}" if line else ""))
+        ticket = ticket_links(res)
+        send_push(title, body + (f"\n\n{line}" if line else "") + (f"\n\n{ticket}" if ticket else ""))
         # Friends' channel: same list, no Credits line; once a day (a forced resend doesn't repost).
         ch_title, ch_body = channel_list(day, res)
         if results:
@@ -1532,6 +1559,8 @@ def main():
             title, body = format_list(day, res, followup=True)
             line = credits_line(state, now)
             body += f"\n\n{line}" if line else ""
+            ticket = ticket_links(res)
+            body += f"\n\n{ticket}" if ticket else ""
             send_push(title, body)
             log_today(day, res)
             state["followup"] = None
