@@ -379,7 +379,11 @@ def stats_rows(report, season):
             raw = nhl_get(f"{base}?{urllib.parse.urlencode(forms[i](0, 100))}")
         except urllib.error.HTTPError as e:
             last_err = e
-            print(f"NHL stats {report}: request form {i} refused ({e.code})")
+            try:
+                why = e.read().decode("utf-8", "ignore")[:300]
+            except Exception:
+                why = ""
+            print(f"NHL stats {report}: request form {i} refused ({e.code}) {why}")
             continue
         STATS_FORM[0] = i
         rows, total = raw.get("data", []), raw.get("total") or 0
