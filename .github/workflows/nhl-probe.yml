@@ -1,0 +1,11 @@
+name: NHL probe
+# One-off diagnostic (Dec 17): which NHL stats requests still work. Manual only; changes nothing.
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 probe_nhl.py
