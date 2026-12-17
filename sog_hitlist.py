@@ -353,17 +353,46 @@ def save_log(rows):
 
 # ---------- NHL data ----------
 
+STATS_SORT = {"team/summary": "teamId", "skater/summary": "playerId", "skater/timeonice": "playerId"}
+
+
 def stats_rows(report, season):
+    """All rows of an NHL stats report for one regular season.
+    Dec 17: the stats site started answering the old request (limit=-1) with 400 Bad Request and the
+    morning list failed. Now it tries the old form, then the paged forms the NHL's own site uses
+    (with isAggregate/isGame and a sort), and remembers which one worked for the rest of the run."""
     exp = f"seasonId={season} and gameTypeId=2"
     base = f"{NHL_STATS}/{report}"
-    raw = nhl_get(f"{base}?{urllib.parse.urlencode({'limit': -1, 'cayenneExp': exp})}")
-    rows, total = raw.get("data", []), raw.get("total") or 0
-    while total and len(rows) < total:
-        page = nhl_get(f"{base}?{urllib.parse.urlencode({'start': len(rows), 'limit': 100, 'cayenneExp': exp})}")
-        if not page.get("data"):
-            break
-        rows += page["data"]
-    return rows
+    sort = json.dumps([{"property": STATS_SORT.get(report, "playerId"), "direction": "ASC"}])
+    forms = [
+        lambda start, n: {"limit": -1, "cayenneExp": exp} if start == 0 else
+                         {"start": start, "limit": 100, "cayenneExp": exp},
+        lambda start, n: {"isAggregate": "false", "isGame": "false", "sort": sort,
+                          "start": start, "limit": n, "cayenneExp": exp},
+        lambda start, n: {"isAggregate": "false", "isGame": "false", "sort": sort, "start": start,
+                          "limit": n, "cayenneExp": f"gameTypeId=2 and seasonId<={season} and seasonId>={season}"},
+    ]
+    order = [STATS_FORM[0]] + [i for i in range(len(forms)) if i != STATS_FORM[0]]
+    last_err = None
+    for i in order:
+        try:
+            raw = nhl_get(f"{base}?{urllib.parse.urlencode(forms[i](0, 100))}")
+        except urllib.error.HTTPError as e:
+            last_err = e
+            print(f"NHL stats {report}: request form {i} refused ({e.code})")
+            continue
+        STATS_FORM[0] = i
+        rows, total = raw.get("data", []), raw.get("total") or 0
+        while total and len(rows) < total:
+            page = nhl_get(f"{base}?{urllib.parse.urlencode(forms[i](len(rows), 100))}")
+            if not page.get("data"):
+                break
+            rows += page["data"]
+        return rows
+    raise last_err
+
+
+STATS_FORM = [0]   # which request form worked last (shared for the run)
 
 
 def team_abbrevs():
@@ -701,9 +730,15 @@ def stat_tables(day):
 def research(day, state):
     """The NHL-data part of the list (no odds). Saved for the day so follow-ups reuse it."""
     abbrevs = team_abbrevs()
-    ranking = leaky_ranking(day, abbrevs)
+    try:
+        ranking = leaky_ranking(day, abbrevs)
+    except Exception as e:   # only feeds the (switched-off) tight/leaky defense filters; never block the list
+        print(f"Team shots-allowed ranking unavailable ({e}); continuing without it.")
+        ranking = []
     in_play = min(LEAKY_TEAMS, len(ranking) - TIGHT_TEAMS)   # ranking: most shots allowed first
     leaky = {ab for ab, _, _ in ranking[:in_play]}
+    if not ranking:                       # no team stats: every opponent is in play (the default anyway)
+        leaky = set(abbrevs.values()) if isinstance(abbrevs, dict) else set(abbrevs)
     games = [g for g in nhl_get(f"{NHL_WEB}/score/{day.isoformat()}").get("games", [])
              if g.get("gameScheduleState", "OK") == "OK"]
     matchups, homes = [], []
@@ -1200,7 +1235,10 @@ def check_players(names, day, now, state):
                  "fun": f"{FUN_K}+ fun bet"}.get(r["section"], r["section"])
         price = f", DK {r['dk_odds']}" if r.get("dk_odds") else ""
         sent.setdefault(r["player_id"], []).append(f"{label}: {r['leg']}+{price}")
-    ranking = leaky_ranking(day, rs["abbrevs"])
+    try:
+        ranking = leaky_ranking(day, rs["abbrevs"])
+    except Exception:
+        ranking = []
     sa_rank = {ab: i for i, (ab, _, _) in enumerate(ranking, 1)}
     opp_of = {}
     for g in nhl_get(f"{NHL_WEB}/score/{day.isoformat()}").get("games", []):
