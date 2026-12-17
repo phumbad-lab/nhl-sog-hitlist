@@ -406,6 +406,8 @@ def team_abbrevs():
 
 def leaky_ranking(day, abbrevs):
     """[(abbrev, shots allowed/game, games)] most shots allowed first; blended early in the season."""
+    if not TIGHT_TEAMS and LEAKY_TEAMS >= len(abbrevs):
+        return []        # both defense filters off: every opponent is in play, no need to look it up
     cur = {name_key(r["teamFullName"]): r for r in stats_rows("team/summary", season_id(day))}
     last = {name_key(r["teamFullName"]): r for r in stats_rows("team/summary", season_id(day, 1))}
     out = []
@@ -422,15 +424,43 @@ def leaky_ranking(day, abbrevs):
     return sorted(out, key=lambda t: t[1], reverse=True)
 
 
+# Dec 17: the NHL stats site (api.nhle.com/stats/rest) now refuses every season lookup
+# ("Unsupported request (SEASON)"), so season numbers come from each team's page on the NHL web API
+# (api-web.nhle.com/v1/club-stats/{TEAM}/{season}/2): games, shots and average ice time per player.
+# It has no power-play ice time, so the PP1/PP2 exception for third-line forwards is off for now.
+_CLUB = {}
+
+
+def club_table(season):
+    """{player_id: {"gamesPlayed", "shots", "toi" (secs/game)}} for every team, traded players summed."""
+    if season not in _CLUB:
+        out = {}
+        for ab in sorted(set(team_abbrevs().values())):
+            try:
+                data = nhl_get(f"{NHL_WEB}/club-stats/{ab}/{season}/2")
+            except urllib.error.HTTPError:
+                continue           # team didn't exist that season
+            for r in data.get("skaters", []):
+                gp = r.get("gamesPlayed") or 0
+                if not gp:
+                    continue
+                o = out.setdefault(str(r["playerId"]), {"gamesPlayed": 0, "shots": 0, "toi_total": 0.0})
+                o["gamesPlayed"] += gp
+                o["shots"] += r.get("shots") or 0
+                o["toi_total"] += (r.get("avgTimeOnIcePerGame") or 0) * gp
+        for o in out.values():
+            o["toi"] = o.pop("toi_total") / o["gamesPlayed"]
+        _CLUB[season] = out
+    return _CLUB[season]
+
+
 def skater_table(season):
-    return {str(r["playerId"]): r for r in stats_rows("skater/summary", season) if r.get("gamesPlayed")}
+    return club_table(season)
 
 
 def toi_table(season):
-    """{player_id: (games, total TOI secs/game, PP TOI secs/game)}"""
-    return {str(r["playerId"]): (r.get("gamesPlayed") or 0, r.get("timeOnIcePerGame") or 0,
-                                 r.get("ppTimeOnIcePerGame") or 0)
-            for r in stats_rows("skater/timeonice", season) if r.get("gamesPlayed")}
+    """{player_id: (games, total TOI secs/game, PP TOI secs/game)}; PP TOI isn't available (0)."""
+    return {pid: (r["gamesPlayed"], r["toi"], 0) for pid, r in club_table(season).items()}
 
 
 def blend_role(pid, toi_cur, toi_last):
@@ -1165,7 +1195,7 @@ def checklist(c, role, pos, team, opp, rate, have, sa_rank, n_teams):
         out.append(f"❌ Opponent: {opp} is a top-{TIGHT_TEAMS} tight defense")
     if LEAKY_TEAMS < n_teams and sa_rank.get(opp, 99) > LEAKY_TEAMS:
         out.append(f"❌ Opponent: {opp} isn't a top-{LEAKY_TEAMS} leaky defense")
-    pp = "PP1" if role.get("pp1") else "PP2" if role.get("pp_unit") else "no PP unit"
+    pp = "PP1" if role.get("pp1") else "PP2" if role.get("pp_unit") else "PP n/a"
     bar = (f"top {TOP_FORWARDS} F (top {PP1_TOP_FORWARDS} if on PP{'1' if PP_UNITS == 1 else '1/PP2'})"
            if pos == "F" else f"top {TOP_D} D")
     out.append(f"{mark(role['top'])} Ice time: {pos}#{role['rank']} ({fmt_toi(role['toi'])}), {pp} · needs {bar}")
