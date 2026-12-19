@@ -517,12 +517,25 @@ date,section,player,player_id,team,opponent,leg,hit_pct,fair_odds,dk_odds,dk_see
 2026-12-17,fun2,Artemi Panarin,8478550,LAK,PIT,2,79,-366,-330,07:22,Y,4,W,+0.30,R,-360
 2026-12-17,fun2,Matt Coronato,8482679,CGY,TBL,2,75,-296,-195,07:22,Y,1,L,-1.00,R,-210
 2026-12-17,lock,Jack Hughes,8481559,NJD,TOR,2,90,-924,-700,07:22,,2,W,+0.14,H,-850
-2026-12-18,anchor,Alex DeBrincat,8479337,DET,PHI,2,88,-746,-550,07:05,,,,,R,-580
-2026-12-18,anchor,Joel Eriksson Ek,8478493,MIN,ANA,2,87,-663,-450,07:05,,,,,H,-560
-2026-12-18,anchor,Filip Forsberg,8476887,NSH,NYR,2,84,-515,-425,07:05,,,,,R,-520
-2026-12-18,fun2,Cale Makar,8480069,COL,CAR,2,84,-528,-310,07:05,Y,,,,H,-355
-2026-12-18,fun2,Artturi Lehkonen,8477476,COL,CAR,2,83,-481,-175,07:05,Y,,,,H,-156
-2026-12-18,fun2,Beckett Sennecke,8484762,ANA,MIN,2,80,-394,-280,07:05,Y,,,,R,-295
-2026-12-18,fun2,Steven Stamkos,8474564,NSH,NYR,2,76,-316,-195,07:05,Y,,,,R,-225
-2026-12-18,fun2,Mathew Barzal,8478445,NYI,VGK,2,74,-291,-195,07:05,,,,,R,-190
-2026-12-18,lock,Cutter Gauthier,8483445,ANA,MIN,2,89,-793,-750,07:05,,,,,R,-950
+2026-12-18,anchor,Alex DeBrincat,8479337,DET,PHI,2,88,-746,-550,07:05,,0,L,-1.00,R,-580
+2026-12-18,anchor,Joel Eriksson Ek,8478493,MIN,ANA,2,87,-663,-450,07:05,,2,W,+0.22,H,-560
+2026-12-18,anchor,Filip Forsberg,8476887,NSH,NYR,2,84,-515,-425,07:05,,3,W,+0.24,R,-520
+2026-12-18,fun2,Cale Makar,8480069,COL,CAR,2,84,-528,-310,07:05,Y,5,W,+0.32,H,-355
+2026-12-18,fun2,Artturi Lehkonen,8477476,COL,CAR,2,83,-481,-175,07:05,Y,4,W,+0.57,H,-156
+2026-12-18,fun2,Beckett Sennecke,8484762,ANA,MIN,2,80,-394,-280,07:05,Y,7,W,+0.36,R,-295
+2026-12-18,fun2,Steven Stamkos,8474564,NSH,NYR,2,76,-316,-195,07:05,Y,1,L,-1.00,R,-225
+2026-12-18,fun2,Mathew Barzal,8478445,NYI,VGK,2,74,-291,-195,07:05,,1,L,-1.00,R,-190
+2026-12-18,lock,Cutter Gauthier,8483445,ANA,MIN,2,89,-793,-750,07:05,,2,W,+0.13,R,-950
+2026-12-19,anchor,Jack Hughes,8481559,NJD,BOS,2,90,-863,-550,07:05,,,,,H,-670
+2026-12-19,anchor,Connor McDavid,8478402,EDM,UTA,2,89,-847,-450,07:05,,,,,H,-520
+2026-12-19,anchor,Alex Laferriere,8482155,LAK,CBJ,2,87,-686,-425,07:05,,,,,R,-460
+2026-12-19,anchor,Leon Draisaitl,8477934,EDM,UTA,2,86,-630,-500,07:05,,,,,H,-670
+2026-12-19,anchor,Zach Werenski,8478460,CBJ,LAK,2,85,-580,-525,07:05,,,,,H,-750
+2026-12-19,anchor,Joel Eriksson Ek,8478493,MIN,MTL,2,82,-452,-475,07:05,,,,,H,-520
+2026-12-19,anchor,Nikita Kucherov,8476453,TBL,TOR,2,81,-431,-600,07:05,,,,,R,-780
+2026-12-19,fun2,Artemi Panarin,8478550,LAK,CBJ,2,81,-424,-350,07:05,Y,,,,R,-380
+2026-12-19,fun2,Mikael Backlund,8474150,CGY,FLA,2,79,-378,-215,07:05,Y,,,,R,-240
+2026-12-19,fun2,Morgan Geekie,8479987,BOS,NJD,2,75,-306,-165,07:05,Y,,,,R,-165
+2026-12-19,lock,Kyle Connor,8478398,WPG,DAL,2,90,-894,-700,07:05,,,,,H,
+2026-12-19,lock,Macklin Celebrini,8484801,SJS,VAN,2,88,-742,-700,07:05,,,,,R,-800
+2026-12-19,lock,Matt Boldy,8481557,MIN,MTL,2,81,-435,-800,07:05,,,,,H,-950
