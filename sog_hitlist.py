@@ -1331,7 +1331,8 @@ HELP_TEXT = ("Text me a player's last name (or several, separated by commas) and
              "Text a team and a number for who's most likely to get that many shots in its game "
              "today: FLA 3 · BUF 2\n"
              "Text anchor 3 for the 5 likeliest 3+ shooters on tonight's whole slate.\n"
-             "Examples: dorofeyev · kadri, raddysh · FLA 3 · anchor 3 · settings")
+             "Text lines to build (or rebuild) today's list now, any time before noon.\n"
+             "Examples: dorofeyev · kadri, raddysh · FLA 3 · anchor 3 · lines · settings")
 
 
 def telegram_api(method, params):
@@ -1475,6 +1476,34 @@ def answer_texts():
         f.write(f"{offset}\n")
 
 
+LINES_UNTIL = env_num("LINES_UNTIL", 12)   # texting "lines" (re)builds today's list until this hour ET
+
+
+def run_lines_now(now):
+    """Dec 20 (owner): text "lines" to (re)build today's list now, e.g. at 4 AM. Starts the SOG hit list
+    workflow with force=true via the replies run's GITHUB_TOKEN (workflow_dispatch is allowed with it).
+    Refused after LINES_UNTIL: a forced rerun replaces the day's log, so not once games may have started."""
+    if now.hour >= LINES_UNTIL:
+        return (f"It's past {LINES_UNTIL % 12 or 12} {'PM' if LINES_UNTIL >= 12 else 'AM'}, and games may have started, "
+                "so I won't rebuild today's list (it would replace what's logged). Text a player's name or anchor 3 instead.")
+    token, repo = os.getenv("GITHUB_TOKEN"), os.getenv("GITHUB_REPOSITORY")
+    if not (token and repo):
+        return "I can't start the list from here (no GitHub token in this run)."
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/actions/workflows/sog-hitlist.yml/dispatches",
+        data=json.dumps({"ref": "main", "inputs": {"force": "true"}}).encode(),
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                 "User-Agent": "nhl-sog-hitlist"}, method="POST")
+    try:
+        urllib.request.urlopen(req, timeout=30).close()
+    except urllib.error.HTTPError as e:
+        return f"GitHub refused to start the list ({e.code}). Try again in a minute."
+    early = (now.hour, now.minute) < (SEND_HOUR, SEND_MINUTE)
+    return ("Building today's lines now; they'll arrive in about 3 minutes."
+            + (" Early lines are just for you: DK and FD may not have every player up yet, and you'll get an "
+               "update when more post. Your channel still gets its list at 7:05." if early else ""))
+
+
 def answer_one(u, day, now, state):
     """Answer one incoming message (ignores other chats)."""
     if True:
@@ -1487,6 +1516,8 @@ def answer_one(u, day, now, state):
             send_push("SOG bot", HELP_TEXT, silent=False)
         elif words.lower() == "settings":
             send_push(f"SOG settings · {day.strftime('%a %b %-d')}", settings_report(), silent=False)
+        elif words.lower() in ("lines", "line", "list"):
+            send_push("SOG lines", run_lines_now(now), silent=False)
         elif SLATE_RE.match(words):
             title, body = slate_board(int(SLATE_RE.match(words).group(1)), day, state)
             send_push(title, body, silent=False)
@@ -1604,11 +1635,15 @@ def main():
         ticket = ticket_links(res)
         send_push(title, body + (f"\n\n{line}" if line else "") + (f"\n\n{ticket}" if ticket else ""))
         # Friends' channel: same list, no Credits line; once a day (a forced resend doesn't repost).
+        # Dec 20: an early run (before SEND_HOUR:SEND_MINUTE, e.g. texting "lines" at 4 AM) goes to the
+        # owner only; the channel gets its list at the usual time (see the block after this chain).
+        state["today_results"] = {"date": day.isoformat(), "text": results or ""}
+        on_time = (SEND_HOUR, SEND_MINUTE) <= (now.hour, now.minute)
         ch_title, ch_body = channel_list(day, res)
         if results:
             ch_body += "\n\n" + results
         ch_body += "\n\n" + record_block(load_log())
-        if state.get("channel_sent") != day.isoformat() and channel_post(ch_title, ch_body):
+        if on_time and state.get("channel_sent") != day.isoformat() and channel_post(ch_title, ch_body):
             state["channel_sent"] = day.isoformat()
         if res["matchups"]:
             log_today(day, res)
@@ -1641,6 +1676,21 @@ def main():
         print("Follow-up window closed.")
     else:
         print(f"Nothing to do (sends after {SEND_HOUR}:{SEND_MINUTE:02d} ET; last sent {state.get('last_sent')}).")
+
+    # Channel catch-up: the list went out early (owner only), so post the channel's at the usual time,
+    # built from the saved research and the latest prices.
+    if (state.get("last_sent") == day.isoformat() and state.get("channel_sent") != day.isoformat()
+            and SOG_CHANNEL_ID not in ("", "0") and (SEND_HOUR, SEND_MINUTE) <= (now.hour, now.minute)
+            and now.hour < 23 and (state.get("today") or {}).get("date") == day.isoformat()):
+        res = select(state["today"], day, now, state)
+        ch_title, ch_body = channel_list(day, res)
+        saved = state.get("today_results") or {}
+        if saved.get("date") == day.isoformat() and saved.get("text"):
+            ch_body += "\n\n" + saved["text"]
+        ch_body += "\n\n" + record_block(load_log())
+        if channel_post(ch_title, ch_body):
+            state["channel_sent"] = day.isoformat()
+            print("Posted the channel list (owner's went out early).")
 
     # Keep only player summaries for the current set of finished seasons.
     tag = f":{season_id(day, 1)}"
