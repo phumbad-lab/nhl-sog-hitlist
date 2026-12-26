@@ -574,3 +574,18 @@ date,section,player,player_id,team,opponent,leg,hit_pct,fair_odds,dk_odds,dk_see
 2026-12-22,lock,Jason Robertson,8480027,DAL,CGY,2,85,-578,-700,07:05,,2,W,+0.14,H,-780
 2026-12-22,lock,Macklin Celebrini,8484801,SJS,SEA,2,84,-507,-700,07:05,,2,W,+0.14,R,-800
 2026-12-22,lock,Matt Boldy,8481557,MIN,LAK,2,83,-493,-800,07:05,,3,W,+0.12,H,-1000
+2026-12-26,anchor,Kyle Connor,8478398,WPG,MIN,2,91,-1065,-475,07:05,,,,,R,-660
+2026-12-26,anchor,Joel Eriksson Ek,8478493,MIN,WPG,2,88,-730,-475,07:05,,,,,H,-490
+2026-12-26,anchor,Filip Forsberg,8476887,NSH,DET,2,87,-643,-400,07:05,,,,,H,-480
+2026-12-26,anchor,Alex Laferriere,8482155,LAK,UTA,2,85,-569,-425,07:05,,,,,H,-460
+2026-12-26,anchor,Zach Werenski,8478460,CBJ,WSH,2,83,-490,-475,07:05,,,,,R,-530
+2026-12-26,anchor,Macklin Celebrini,8484801,SJS,VGK,2,83,-489,-475,07:05,,,,,H,-620
+2026-12-26,anchor,Auston Matthews,8479318,TOR,MTL,2,83,-482,-525,07:05,,,,,R,-670
+2026-12-26,anchor,Nikita Kucherov,8476453,TBL,FLA,2,80,-408,-525,07:05,,,,,R,-520
+2026-12-26,anchor,Dylan Larkin,8477946,MTL,TOR,2,80,-394,-350,07:05,,,,,H,-440
+2026-12-26,fun2,Roman Josi,8474600,NSH,DET,2,81,-440,-280,07:05,Y,,,,H,-320
+2026-12-26,fun2,Matthew Tkachuk,8479314,FLA,TBL,2,77,-327,-290,07:05,Y,,,,H,-260
+2026-12-26,fun2,Darren Raddysh,8478178,TOR,MTL,2,76,-324,-260,07:05,Y,,,,R,-260
+2026-12-26,lock,Jack Eichel,8478403,VGK,SJS,2,86,-613,-650,07:05,,,,,R,-670
+2026-12-26,lock,Jack Hughes,8481559,NJD,BUF,2,85,-580,-750,07:05,,,,,R,-900
+2026-12-26,lock,Matthew Schaefer,8485366,NYI,BOS,2,83,-484,-700,07:05,,,,,R,-750
